@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>懇親会 集金管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f2f2f7; }
+.app { max-width: 480px; margin: 0 auto; padding-bottom: 80px; }
+.header { background: #2E4057; color: #fff; padding: 16px; text-align: center; border-radius: 0 0 14px 14px; margin-bottom: 14px; }
+.header h1 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.header p { font-size: 13px; opacity: 0.7; }
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; }
+.card { background: #fff; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.card .value { font-size: 22px; font-weight: 600; color: #1A7A1A; }
+.list { padding: 0 12px; display: flex; flex-direction: column; gap: 7px; }
+.person { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #fff; border: 1.5px solid #e5e5e5; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s, border-color 0.15s; }
+.person.paid { background: #eafaf0; border-color: #6fcf97; }
+.num { font-size: 12px; color: #bbb; min-width: 20px; }
+.name { font-size: 15px; flex: 1; color: #111; }
+.person.paid .name { color: #1A5C33; }
+.badge { font-size: 12px; color: #1A5C33; background: #c8f5d4; padding: 2px 8px; border-radius: 20px; display: none; }
+.person.paid .badge { display: block; }
+.circle { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ccc; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+.person.paid .circle { background: #27AE60; border-color: #27AE60; }
+.check { display: none; }
+.person.paid .check { display: block; }
+.reset-wrap { text-align: center; margin-top: 20px; }
+.reset-btn { font-size: 13px; color: #aaa; background: none; border: 1px solid #ddd; border-radius: 20px; padding: 6px 16px; cursor: pointer; }
+.note { text-align: center; font-size: 12px; color: #bbb; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>宇部起業塾 懇親会</h1>
+    <p>集金管理（7,000円）</p>
+  </div>
+  <div class="summary">
+    <div class="card"><div class="label">集金済み</div><div class="value" id="count">0 / 28</div></div>
+    <div class="card"><div class="label">集金合計</div><div class="value" id="amount">¥0</div></div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="reset-wrap">
+    <button class="reset-btn" onclick="resetAll()">リセット</button>
+  </div>
+  <div class="note">タップで集金済みにマーク・データは端末に保存されます</div>
+</div>
+
+<script>
+const ATTENDEES = [
+  "足達文章","おーした","たなか","野村龍平","村田智雪",
+  "上岡明菜","山根香織","サイトウ","谷﨑千加子","石原潤子",
+  "にしむら","村田弘子","原田英宜","西田裕子","村谷真理子",
+  "横山敬子","藤本サキミ","柳井朋佳","大木　裕子","大本路子",
+  "鈴尾睦代","吉福 照","大田純子","重冨","弘中賢二","戎谷　里美",
+  "大元頼子","村上彩乃"
+];
+const KEY = 'kankon_paid';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || new Array(ATTENDEES.length).fill(false); }
+  catch { return new Array(ATTENDEES.length).fill(false); }
+}
+
+function save(paid) {
+  localStorage.setItem(KEY, JSON.stringify(paid));
+}
+
+function updateSummary(paid) {
+  const n = paid.filter(Boolean).length;
+  document.getElementById('count').textContent = n + ' / ' + ATTENDEES.length;
+  document.getElementById('amount').textContent = '¥' + (n * 7000).toLocaleString();
+}
+
+function render() {
+  const paid = load();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  ATTENDEES.forEach((name, i) => {
+    const el = document.createElement('div');
+    el.className = 'person' + (paid[i] ? ' paid' : '');
+    el.innerHTML = `
+      <span class="num">${i + 1}</span>
+      <span class="name">${name}</span>
+      <span class="badge">¥7,000</span>
+      <div class="circle">
+        <svg class="check" width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <polyline points="2,7 6,11 12,3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>`;
+    el.addEventListener('click', () => {
+      const p = load();
+      p[i] = !p[i];
+      save(p);
+      el.className = 'person' + (p[i] ? ' paid' : '');
+      updateSummary(p);
+    });
+    list.appendChild(el);
+  });
+  updateSummary(paid);
+}
+
+function resetAll() {
+  if (confirm('集金データをリセットしますか？')) {
+    save(new Array(ATTENDEES.length).fill(false));
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
